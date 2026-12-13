@@ -1,0 +1,6 @@
+/* GNOME Wallpaper Engine - GNOME Shell stylesheet
+ *
+ * The wallpaper library and every setting now live in the preferences window
+ * (Libadwaita), so the shell itself needs no custom CSS. The file stays here
+ * because extension packaging expects it.
+ */

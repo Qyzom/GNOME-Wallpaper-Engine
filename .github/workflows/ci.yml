@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extension JavaScript syntax
+        run: |
+          for f in extension/*/*.js; do
+            cp "$f" "${RUNNER_TEMP}/check.mjs"
+            node --check "${RUNNER_TEMP}/check.mjs" || { echo "::error file=$f::syntax error"; exit 1; }
+          done
+
+      - name: Extension metadata
+        run: python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('extension/*/metadata.json')]"
+
+      - name: wwe (Python)
+        run: |
+          python3 -m py_compile bin/wwe
+          python3 bin/wwe --help >/dev/null
+
+      - name: Shell scripts
+        run: |
+          for f in install.sh uninstall.sh scripts/*.sh; do bash -n "$f"; done
+          shellcheck -x -S warning install.sh uninstall.sh scripts/*.sh
+
+      - name: Engine patches apply to the pinned commit
+        run: |
+          ref=$(grep -oP 'ENGINE_REF:-\K[0-9a-f]{40}' scripts/build-engine.sh)
+          git clone --quiet --filter=blob:none https://github.com/Almamu/linux-wallpaperengine.git engine
+          git -C engine checkout --quiet "$ref"
+          for p in patches/linux-wallpaperengine/*.patch; do git -C engine apply --check "$PWD/$p"; done
+
+      - name: Extension package
+        run: scripts/pack-extension.sh
+
+      - name: extensions.gnome.org review checks (Shexli)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/shexli"
+          # tree-sitter 0.26 segfaults inside shexli 0.2.1
+          "$RUNNER_TEMP/shexli/bin/pip" install -q shexli "tree-sitter<0.26"
+          zip="$PWD/dist/wayland-wallpaperengine@bhuwanjoshi-01.github.io.shell-extension.zip"
+          "$RUNNER_TEMP/shexli/bin/shexli" "$zip"
+          # shexli exits 0 even with findings: fail on them here. Shexli 0.2.1
+          # Shexli 0.2.1's plausible-version list is behind GNOME releases, so
+          # skip EGO-M-004 when metadata contains only versions supported here.
+          # EGO-L-003 is a known false positive: destroy handlers are removed
+          # automatically when the actor is destroyed, and disconnecting them
+          # then logs warnings or crashes GNOME Shell.
+          "$RUNNER_TEMP/shexli/bin/shexli" --format json "$zip" | python3 -c '
+          import json, sys
+          findings = [f for f in json.load(sys.stdin)["findings"]
+                      if not (f["rule_id"] == "EGO-L-003"
+                              or (f["rule_id"] == "EGO-M-004"
+                              and all(v in ("46", "47", "48", "49", "50", "51", "52")
+                                      for v in json.load(open(sys.argv[1]))["shell-version"])))]
+          for f in findings:
+              print(f["rule_id"] + ": " + f["message"])
+          sys.exit(1 if findings else 0)
+          ' extension/wayland-wallpaperengine@bhuwanjoshi-01.github.io/metadata.json

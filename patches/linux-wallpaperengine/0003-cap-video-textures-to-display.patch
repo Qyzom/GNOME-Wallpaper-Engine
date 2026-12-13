@@ -1,0 +1,44 @@
+diff --git a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
+index 39f1ff8..985b4ff 100644
+--- a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
++++ b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
+@@ -5,6 +5,9 @@
+ #include <mpv/render_gl.h>
+ #include <mpv/stream_cb.h>
+ 
++#include <algorithm>
++#include <cmath>
++
+ using namespace WallpaperEngine::VideoPlayback::MPV;
+ 
+ void* get_proc_address (void* ctx, const char* name) {
+@@ -148,9 +151,21 @@ void GLPlayer::render () const {
+ 	    continue;
+ 	}
+ 
+-	if (width < 0 || height < 0) {
++	if (width <= 0 || height <= 0) {
+ 	    continue;
+ 	}
++	// The wallpaper canvas is the actual output size. Keep oversized video
++	// textures at or below that size instead of allocating/rendering a 4K
++	// texture for a 1440p desktop. Preserve the source aspect ratio.
++	const auto& output = this->getContext ().getOutput ();
++	const int64_t maxWidth = output.getFullWidth ();
++	const int64_t maxHeight = output.getFullHeight ();
++	if (maxWidth > 0 && maxHeight > 0) {
++	    const double scale = std::min ({ 1.0, static_cast<double> (maxWidth) / width,
++					     static_cast<double> (maxHeight) / height });
++	    width = std::max<int64_t> (1, std::lround (width * scale));
++	    height = std::max<int64_t> (1, std::lround (height * scale));
++	}
+ 
+ 	this->m_width = width;
+ 	this->m_height = height;
+@@ -293,4 +308,4 @@ void GLPlayer::stop () {
+ 	mpv_terminate_destroy (this->m_handle);
+ 	this->m_handle = nullptr;
+     }
+-}
+\ No newline at end of file
++}
