@@ -1,4 +1,4 @@
-// GNOME Wallpaper Engine - one-way messages to wwe and the renderer
+// GNOME Wallpaper Engine - one-way messages to gwe and the renderer
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Gio from 'gi://Gio';
@@ -6,10 +6,10 @@ import GLib from 'gi://GLib';
 
 const encoder = new TextEncoder();
 
-// Sockets live in $XDG_RUNTIME_DIR/wwe: engine.sock (linux-wallpaperengine,
-// patches/0002), supervisor.sock (`wwe run`) and mpv.sock (mpv JSON IPC).
+// Sockets live in $XDG_RUNTIME_DIR/gwe: engine.sock (linux-wallpaperengine,
+// patches/0002), supervisor.sock (`gwe run`) and mpv.sock (mpv JSON IPC).
 export function runtimePath(name) {
-    return GLib.build_filenamev([GLib.get_user_runtime_dir(), 'wwe', name]);
+    return GLib.build_filenamev([GLib.get_user_runtime_dir(), 'gwe', name]);
 }
 
 // Sends datagrams to a UNIX socket without ever blocking the compositor, e.g.

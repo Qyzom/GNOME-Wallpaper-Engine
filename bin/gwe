@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""wwe - GNOME Wallpaper Engine control tool.
+"""gwe - GNOME Wallpaper Engine control tool.
 
 Runs Steam Wallpaper Engine workshop items (scene / web / video) and plain
 video files as live wallpapers on Wayland:
 
   * GNOME (mutter has no wlr-layer-shell): the renderer runs as a normal window
-    and the `wayland-wallpaperengine@bhuwanjoshi-01.github.io` GNOME Shell extension paints it
+    and the `gwe@qyzom.github.io` GNOME Shell extension paints it
     as the desktop background.
   * KDE Plasma, Hyprland, Sway, niri, ... (wlr-layer-shell): linux-wallpaperengine
     draws on the background layer directly with --screen-root.
 
 By default it follows Wallpaper Engine itself: whatever you select in the
 Wallpaper Engine app (running through Proton) is shown, with the property
-values you set there. `wwe set` switches to a manually chosen wallpaper and
-`wwe sync` goes back to following Wallpaper Engine.
+values you set there. `gwe set` switches to a manually chosen wallpaper and
+`gwe sync` goes back to following Wallpaper Engine.
 """
 
 import argparse
@@ -33,11 +33,11 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-APP = "wwe"
+APP = "gwe"
 WE_APPID = "431960"
-VIDEO_APP_ID = "wwe-video"
-EXTENSION_UUID = "wayland-wallpaperengine@bhuwanjoshi-01.github.io"
-SERVICE = "wwe.service"
+VIDEO_APP_ID = "gwe-video"
+EXTENSION_UUID = "gwe@qyzom.github.io"
+SERVICE = "gwe.service"
 VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov", ".avi", ".m4v", ".gif"}
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP
@@ -372,7 +372,7 @@ def list_wallpapers():
 def resolve_wallpaper(ref):
     """Turn a workshop id / project dir / video file into a dict describing it."""
     if ref is None:
-        die("no wallpaper set; run `wwe list` then `wwe set <id>`")
+        die("no wallpaper set; run `gwe list` then `gwe set <id>`")
     ref = str(ref)
     p = Path(ref).expanduser()
 
@@ -689,13 +689,13 @@ def service_installed():
 
 def apply_now():
     if not service_installed():
-        print("wwe.service not installed; run `wwe run` in a terminal or ./install.sh")
+        print("gwe.service not installed; run `gwe run` in a terminal or ./install.sh")
     elif systemctl("is-active", SERVICE).stdout.strip() == "active":
         wake_supervisor()
-        print("applied (wwe.service picks up config changes by itself)")
+        print("applied (gwe.service picks up config changes by itself)")
     else:
         systemctl("start", SERVICE)
-        print("applied (wwe.service started)")
+        print("applied (gwe.service started)")
 
 
 def wake_supervisor():
@@ -781,7 +781,7 @@ def cmd_random(args):
 
 def cmd_pick(_args):
     if not shutil.which("zenity"):
-        die("zenity is not installed; use `wwe list` and `wwe set <id>`")
+        die("zenity is not installed; use `gwe list` and `gwe set <id>`")
     items = list_wallpapers()
     argv = ["zenity", "--list", "--title=GNOME Wallpaper Engine", "--text=Pick a wallpaper",
             "--width=720", "--height=560", "--column=ID", "--column=Type", "--column=Title",
@@ -935,7 +935,7 @@ def cmd_run(args):
 
 class Supervisor:
     """Runs the renderer and restarts it whenever the selection changes
-    (wwe config or Wallpaper Engine's config.json)."""
+    (gwe config or Wallpaper Engine's config.json)."""
 
     POLL_SECONDS = 0.25
     SCREENSHOT_POLL_SECONDS = 0.2
@@ -1261,14 +1261,14 @@ def cmd_sync(args):
         cfg["properties"] = dict((cfg.get("wallpaper_properties") or {}).get(key) or {})
     save_config(cfg)
     if args.off:
-        print("following the manual wallpaper (wwe set)")
+        print("following the manual wallpaper (gwe set)")
         return
     sel = we_selection()
     if sel:
         print(f"following Wallpaper Engine: {sel['item']['title']} ({sel['item']['type']})")
     else:
         print("following Wallpaper Engine (nothing selected there yet; showing the manual wallpaper)")
-    print("changes are picked up automatically while wwe.service runs")
+    print("changes are picked up automatically while gwe.service runs")
 
 
 def cmd_state(_args):
@@ -1365,7 +1365,7 @@ def main():
     p.add_argument("--silent", action="store_true", help="mute the wallpaper")
     p.add_argument("--gpu", choices=["igpu", "dgpu"])
     p.add_argument("-p", "--property", action="append", metavar="NAME=VALUE",
-                   help="override a wallpaper property (see `wwe properties`)")
+                   help="override a wallpaper property (see `gwe properties`)")
     p.add_argument("--keep-properties", action="store_true", help="keep previous property overrides")
     p.set_defaults(func=cmd_set)
 
@@ -1377,12 +1377,12 @@ def main():
 
     sub.add_parser("state", help="print the current state as JSON").set_defaults(func=cmd_state)
 
-    p = sub.add_parser("config", help="show settings, or change them: wwe config volume=70 fps=60")
+    p = sub.add_parser("config", help="show settings, or change them: gwe config volume=70 fps=60")
     p.add_argument("pairs", nargs="*", metavar="KEY=VALUE")
     p.set_defaults(func=cmd_config)
 
     p = sub.add_parser("sync", help="follow the wallpaper selected in the Wallpaper Engine app (default)")
-    p.add_argument("--off", action="store_true", help="stop following; use the wwe set wallpaper")
+    p.add_argument("--off", action="store_true", help="stop following; use the gwe set wallpaper")
     p.set_defaults(func=cmd_sync)
 
     p = sub.add_parser("properties", help="list or save the configurable properties of a wallpaper")
@@ -1393,14 +1393,14 @@ def main():
     p.add_argument("--reset", action="store_true", help="forget the saved parameter overrides")
     p.set_defaults(func=cmd_properties)
 
-    p = sub.add_parser("run", help="run the renderer in the foreground (used by wwe.service)")
+    p = sub.add_parser("run", help="run the renderer in the foreground (used by gwe.service)")
     p.add_argument("wallpaper", nargs="?")
     p.add_argument("--dry-run", action="store_true", help="print the command instead of running it")
     p.set_defaults(func=cmd_run)
 
     for action in ("start", "stop", "restart"):
-        sub.add_parser(action, help=f"{action} wwe.service").set_defaults(func=cmd_service(action))
-    sub.add_parser("status", help="show wwe.service status").set_defaults(func=cmd_status)
+        sub.add_parser(action, help=f"{action} gwe.service").set_defaults(func=cmd_service(action))
+    sub.add_parser("status", help="show gwe.service status").set_defaults(func=cmd_status)
     sub.add_parser("doctor", help="check the setup").set_defaults(func=cmd_doctor)
 
     args = ap.parse_args()

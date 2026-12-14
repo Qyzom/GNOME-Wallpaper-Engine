@@ -13,7 +13,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {openPropertiesDialog} from './property-editor.js';
-import {runWwe} from './wwe.js';
+import {runWwe} from './gwe.js';
 
 const THUMB_WIDTH = 76;
 const THUMB_HEIGHT = 46;
@@ -251,7 +251,7 @@ export function createLibraryPage({window, cancellable, toast}) {
             statusRow.visible = true;
             statusRow.title = 'Could not read the Steam Workshop library';
             statusRow.subtitle = e.message;
-            group.set_description('wwe could not list the downloaded wallpapers.');
+            group.set_description('gwe could not list the downloaded wallpapers.');
             emptyRow.visible = false;
         } finally {
             reloading = false;

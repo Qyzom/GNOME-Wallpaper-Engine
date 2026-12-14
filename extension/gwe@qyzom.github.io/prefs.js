@@ -1,8 +1,8 @@
 // GNOME Wallpaper Engine - GNOME Shell extension preferences
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Exposes all `wwe` configuration keys in a Libadwaita preferences window.
-// Changes are written through `wwe config` so `wwe.service` and the extension's
+// Exposes all `gwe` configuration keys in a Libadwaita preferences window.
+// Changes are written through `gwe config` so `gwe.service` and the extension's
 // PauseController pick them up live.
 
 import Adw from 'gi://Adw';
@@ -13,7 +13,7 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {createLibraryPage} from './library.js';
-import {CONFIG_PATH, runWwe} from './wwe.js';
+import {CONFIG_PATH, runWwe} from './gwe.js';
 
 const VOLUME_DEBOUNCE_MS = 250;
 const FPS_DEBOUNCE_MS = 400;
@@ -209,7 +209,7 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
                         await runWwe(['config', ...pairs], useCancellable ? cancellable : null);
                     } catch (e) {
                         if (!cancellable.is_cancelled()) {
-                            console.error(`[wayland-wallpaperengine] ${e.message}`);
+                            console.error(`[gwe] ${e.message}`);
                             showToast(`Failed to save setting: ${e.message}`);
                         }
                     }
@@ -241,14 +241,54 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
 
         const errorGroup = new Adw.PreferencesGroup({visible: false});
         const errorRow = new Adw.ActionRow({
-            title: 'wwe command unavailable',
-            subtitle: 'Install wwe with install.sh to configure GNOME Wallpaper Engine.',
+            title: 'gwe command unavailable',
+            subtitle: 'Install gwe with install.sh to configure GNOME Wallpaper Engine.',
             use_markup: false,
         });
         errorRow.add_prefix(new Gtk.Image({
             icon_name: 'dialog-warning-symbolic',
             css_classes: ['warning'],
         }));
+        const runTerminalScript = (script) => {
+            const cmd = `bash -c ${GLib.shell_quote(script)}`;
+            const terminals = [
+                ['kgx', '--', 'bash', '-c', script],
+                ['gnome-terminal', '--', 'bash', '-c', script],
+                ['ptyxis', '--', 'bash', '-c', script],
+                ['xterm', '-e', 'bash', '-c', script],
+            ];
+            for (const argv of terminals) {
+                if (GLib.find_program_in_path(argv[0])) {
+                    Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE);
+                    return;
+                }
+            }
+            Gio.Subprocess.new(['bash', '-c', script], Gio.SubprocessFlags.NONE);
+        };
+
+        const setupScript =
+            'SRC="$HOME/.local/share/gwe/src"; ' +
+            'if [ ! -f "$SRC/install.sh" ]; then ' +
+            'mkdir -p "$(dirname "$SRC")" && git clone https://github.com/Qyzom/GNOME-Wallpaper-Engine.git "$SRC"; ' +
+            'fi; ' +
+            'bash "$SRC/install.sh" --yes; ' +
+            'echo "Done. Press Enter to close..."; read -r _';
+
+        const uninstallScript =
+            'SRC="$HOME/.local/share/gwe/src"; ' +
+            'if [ -f "$SRC/uninstall.sh" ]; then bash "$SRC/uninstall.sh" --yes; ' +
+            'else rm -f "$HOME/.local/bin/gwe" "$HOME/.config/systemd/user/gwe.service"; ' +
+            'systemctl --user disable --now gwe.service 2>/dev/null || true; ' +
+            'rm -rf "$HOME/.local/share/gnome-shell/extensions/gwe@qyzom.github.io" "$HOME/.local/share/gwe"; fi; ' +
+            'echo "Uninstalled. Press Enter to close..."; read -r _';
+
+        const setupErrBtn = new Gtk.Button({
+            label: 'Setup GWE',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['suggested-action'],
+        });
+        setupErrBtn.connect('clicked', () => runTerminalScript(setupScript));
+        errorRow.add_suffix(setupErrBtn);
         errorGroup.add(errorRow);
         generalPage.add(errorGroup);
 
@@ -586,7 +626,7 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
 
         const restartRow = new Adw.ActionRow({
             title: 'Restart Wallpaper Service',
-            subtitle: 'Reloads wwe.service (useful after monitor or resolution changes)',
+            subtitle: 'Reloads gwe.service (useful after monitor or resolution changes)',
         });
         const restartButton = new Gtk.Button({
             label: 'Restart',
@@ -737,8 +777,8 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
             } catch (e) {
                 if (cancellable.is_cancelled())
                     return;
-                console.error(`[wayland-wallpaperengine] ${e.message}`);
-                errorRow.subtitle = `${e.message}. Make sure wwe is installed (install.sh).`;
+                console.error(`[gwe] ${e.message}`);
+                errorRow.subtitle = `${e.message}. Make sure gwe is installed (install.sh).`;
                 errorGroup.visible = true;
                 setControlsSensitive(false);
             }
@@ -798,6 +838,36 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
             cancellable.cancel();
             return false;
         });
+
+        const installGroup = new Adw.PreferencesGroup({
+            title: 'Setup & Uninstall',
+            description: 'Install, repair or completely remove GWE backend and service',
+        });
+        const setupRow = new Adw.ActionRow({
+            title: 'Setup / Repair GWE',
+            subtitle: 'Install dependencies, build engine if needed, and enable gwe.service',
+        });
+        const setupBtn = new Gtk.Button({
+            label: 'Run Setup',
+            valign: Gtk.Align.CENTER,
+        });
+        setupBtn.connect('clicked', () => runTerminalScript(setupScript));
+        setupRow.add_suffix(setupBtn);
+        installGroup.add(setupRow);
+
+        const uninstallRow = new Adw.ActionRow({
+            title: 'Uninstall GWE',
+            subtitle: 'Stop service and remove GWE binary, service and extension',
+        });
+        const uninstallBtn = new Gtk.Button({
+            label: 'Uninstall',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['destructive-action'],
+        });
+        uninstallBtn.connect('clicked', () => runTerminalScript(uninstallScript));
+        uninstallRow.add_suffix(uninstallBtn);
+        installGroup.add(uninstallRow);
+        generalPage.add(installGroup);
 
         loadConfig();
     }

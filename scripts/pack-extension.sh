@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-UUID="wayland-wallpaperengine@bhuwanjoshi-01.github.io"
+UUID="gwe@qyzom.github.io"
 SRC="$REPO_DIR/extension/$UUID"
 OUT="$REPO_DIR/dist"
 

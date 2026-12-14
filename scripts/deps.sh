@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Distribution packages needed to build linux-wallpaperengine and to run wwe.
+# Distribution packages needed to build linux-wallpaperengine and to run gwe.
 # Sourced by install.sh and scripts/build-engine.sh.
 #
 #   deps_missing build|runtime   print the missing package names

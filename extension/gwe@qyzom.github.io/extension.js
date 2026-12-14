@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // GNOME has no wlr-layer-shell, so linux-wallpaperengine and mpv cannot draw
-// on the desktop themselves. `wwe run` starts them as ordinary windows, and
+// on the desktop themselves. `gwe run` starts them as ordinary windows, and
 // this extension shows a live copy of that window as the background:
 //   renderer-tracker.js  finds the renderer windows and keeps them hidden
 //   background-clone.js  puts the copy into every background actor
@@ -13,7 +13,7 @@
 //   prefs.js             Libadwaita window: Wallpapers + Settings tabs
 //   library.js           the Steam Workshop wallpaper browser in that window
 //   property-editor.js   per-wallpaper parameters from the wallpaper author
-//   wwe.js               shared wwe CLI runner and config path
+//   gwe.js               shared gwe CLI runner and config path
 //
 // Technique adapted from the Hanabi extension (GPL-3.0-or-later):
 // https://github.com/jeffshee/gnome-ext-hanabi

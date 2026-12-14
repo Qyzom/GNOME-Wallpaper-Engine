@@ -15,7 +15,7 @@
 set -euo pipefail
 
 REPO_URL="${WWE_REPO_URL:-https://github.com/Qyzom/GNOME-Wallpaper-Engine.git}"
-UUID="wayland-wallpaperengine@bhuwanjoshi-01.github.io"
+UUID="gwe@qyzom.github.io"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
@@ -26,9 +26,9 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
 # --- bootstrap: when piped from curl there is no checkout yet
 SELF="${BASH_SOURCE[0]:-}"
-if [[ -z "$SELF" || ! -f "$(dirname "$SELF")/bin/wwe" ]]; then
+if [[ -z "$SELF" || ! -f "$(dirname "$SELF")/bin/gwe" ]]; then
     command -v git >/dev/null || die "git is required (e.g. sudo apt install git)"
-    SRC="${XDG_DATA_HOME:-$HOME/.local/share}/wayland-wallpaperengine/src"
+    SRC="${XDG_DATA_HOME:-$HOME/.local/share}/gwe/src"
     if [[ -d "$SRC/.git" ]]; then
         say "updating $SRC"
         git -C "$SRC" pull --ff-only --quiet
@@ -79,7 +79,7 @@ place() { # place <src> <dst>
 }
 
 # --- environment checks
-command -v systemctl >/dev/null || die "systemd is required (wwe runs as a systemd user service)"
+command -v systemctl >/dev/null || die "systemd is required (gwe runs as a systemd user service)"
 DESKTOP="${XDG_CURRENT_DESKTOP:-}"
 IS_GNOME=0
 if [[ "$DESKTOP" == *GNOME* ]] || command -v gnome-shell >/dev/null; then
@@ -114,10 +114,10 @@ if [[ "$ENGINE_MODE" == rebuild || ( "$ENGINE_MODE" == auto && ! -x "$ENGINE" ) 
 fi
 
 # --- files
-say "installing wwe to $BIN_DIR"
+say "installing gwe to $BIN_DIR"
 mkdir -p "$BIN_DIR"
-chmod +x "$REPO_DIR/bin/wwe"
-place "$REPO_DIR/bin/wwe" "$BIN_DIR/wwe"
+chmod +x "$REPO_DIR/bin/gwe"
+place "$REPO_DIR/bin/gwe" "$BIN_DIR/gwe"
 
 NEED_RELOGIN=0
 if ((IS_GNOME)); then
@@ -143,26 +143,26 @@ fi
 
 say "installing the systemd user service"
 mkdir -p "$UNIT_DIR"
-place "$REPO_DIR/systemd/wwe.service" "$UNIT_DIR/wwe.service"
+place "$REPO_DIR/systemd/gwe.service" "$UNIT_DIR/gwe.service"
 systemctl --user daemon-reload
-systemctl --user enable wwe.service >/dev/null 2>&1
+systemctl --user enable gwe.service >/dev/null 2>&1
 if ((NEED_RELOGIN == 0)); then
-    systemctl --user restart wwe.service || true
+    systemctl --user restart gwe.service || true
 fi
 
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
-    *) warn "$BIN_DIR is not in your PATH; add it (e.g. in ~/.profile) to use the wwe command" ;;
+    *) warn "$BIN_DIR is not in your PATH; add it (e.g. in ~/.profile) to use the gwe command" ;;
 esac
 
 echo
-"$BIN_DIR/wwe" doctor || true
+"$BIN_DIR/gwe" doctor || true
 cat <<EOF
 
 Done. Next:
-  wwe list            your Wallpaper Engine workshop items (subscribe in Steam)
-  wwe set <id>        apply one, or use the wallpaper icon in the top bar
-  wwe doctor          check the setup
+  gwe list            your Wallpaper Engine workshop items (subscribe in Steam)
+  gwe set <id>        apply one, or use the wallpaper icon in the top bar
+  gwe doctor          check the setup
 EOF
 if ((NEED_RELOGIN)); then
     echo

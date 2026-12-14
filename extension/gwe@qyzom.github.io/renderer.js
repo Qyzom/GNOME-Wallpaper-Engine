@@ -6,11 +6,11 @@ import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-// Wayland app_ids of the renderers `wwe run` starts: the patched
+// Wayland app_ids of the renderers `gwe run` starts: the patched
 // linux-wallpaperengine build and mpv (--wayland-app-id). Unpatched
 // linux-wallpaperengine builds set no app_id, only this title.
 export const ENGINE_APP_ID = 'linux-wallpaperengine';
-export const VIDEO_APP_ID = 'wwe-video';
+export const VIDEO_APP_ID = 'gwe-video';
 const ENGINE_FALLBACK_TITLE = 'wallpaperengine';
 
 // Accepts a Meta.Window or a Meta.WindowActor: WorkspaceThumbnail._isOverviewWindow passes actors.

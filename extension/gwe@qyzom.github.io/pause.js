@@ -3,7 +3,7 @@
 //
 // A paused renderer uses no CPU or GPU, and without new frames GNOME Shell has
 // nothing to repaint; the clones keep showing the last frame. The extension
-// decides when to pause and asks `wwe run`, which owns the renderer process,
+// decides when to pause and asks `gwe run`, which owns the renderer process,
 // to stop or continue it ("pause <pid>" / "resume <pid>" on supervisor.sock).
 //
 // With several monitors, a monitor without windows still shows the wallpaper,
@@ -17,9 +17,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DatagramSender} from './control-socket.js';
 import {EmptyMonitors} from './monitors.js';
 import {desktopActive, isRenderer} from './renderer.js';
-import {CONFIG_PATH} from './wwe.js';
+import {CONFIG_PATH} from './gwe.js';
 
-// wwe's config; the extension only reads "pause":
+// gwe's config; the extension only reads "pause":
 //   "focus"      (default) play while the desktop is focused, and on monitors
 //                without windows
 //   "fullscreen" pause only while another window is fullscreen
@@ -177,8 +177,8 @@ export class PauseController {
         const sent = this._supervisor.send(message);
         if (!sent && !this._reportedUnreachable) {
             this._reportedUnreachable = true;
-            console.warn('[wayland-wallpaperengine] cannot reach wwe (supervisor.sock); ' +
-                'update wwe with the installer so the wallpaper can pause');
+            console.warn('[gwe] cannot reach gwe (supervisor.sock); ' +
+                'update gwe with the installer so the wallpaper can pause');
         }
         return sent;
     }

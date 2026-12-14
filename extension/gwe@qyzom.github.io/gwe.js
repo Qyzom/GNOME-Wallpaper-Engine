@@ -1,4 +1,4 @@
-// GNOME Wallpaper Engine - shared wwe CLI & config path helpers
+// GNOME Wallpaper Engine - shared gwe CLI & config path helpers
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Imported by both the GNOME Shell extension and prefs.js, so this module must
@@ -9,13 +9,13 @@ import GLib from 'gi://GLib';
 
 export const CONFIG_PATH = GLib.build_filenamev([
     GLib.get_user_config_dir(),
-    'wwe',
+    'gwe',
     'config.json',
 ]);
 
 export function wweBinary() {
-    return GLib.find_program_in_path('wwe') ??
-        GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'wwe']);
+    return GLib.find_program_in_path('gwe') ??
+        GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'gwe']);
 }
 
 export function runWwe(args, cancellable = null) {
@@ -36,7 +36,7 @@ export function runWwe(args, cancellable = null) {
                 if (p.get_successful())
                     resolve(stdout);
                 else
-                    reject(new Error(stderr.trim() || `wwe ${args.join(' ')} failed`));
+                    reject(new Error(stderr.trim() || `gwe ${args.join(' ')} failed`));
             } catch (e) {
                 reject(e);
             }

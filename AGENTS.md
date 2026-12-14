@@ -4,12 +4,12 @@
 
 Canonical, working GNOME Wallpaper Engine stack:
 
-- `bin/wwe` — Python controller for `linux-wallpaperengine`.
-- `systemd/wwe.service` — per-user service that starts the renderer at login.
-- `extension/wayland-wallpaperengine@bhuwanjoshi-01.github.io/` — GNOME Shell extension.
-- `~/.config/wwe/config.json` — user wallpaper choice; never reset it.
+- `bin/gwe` — Python controller for `linux-wallpaperengine`.
+- `systemd/gwe.service` — per-user service that starts the renderer at login.
+- `extension/gwe@qyzom.github.io/` — GNOME Shell extension.
+- `~/.config/gwe/config.json` — user wallpaper choice; never reset it.
 
-Keep the extension UUID `wayland-wallpaperengine@bhuwanjoshi-01.github.io`. `main` is the only branch: do not create backup, experimental or "next" branches in this repository.
+Keep the extension UUID `gwe@qyzom.github.io`. `main` is the only branch: do not create backup, experimental or "next" branches in this repository.
 
 ## Do not reintroduce the Rust GWE
 
@@ -28,5 +28,5 @@ The Rust `gwe` backend and the `gwe@qyzom.github.io` extension were removed. On 
 - `node --check` every JavaScript file under `extension/`.
 - `bash -n install.sh uninstall.sh scripts/*.sh`.
 - `glib-compile-schemas --strict` if schemas change.
-- After login on the real machine: wallpaper is visible on both monitors, `wwe.service` is active, and `gnome-shell` CPU stays low.
+- After login on the real machine: wallpaper is visible on both monitors, `gwe.service` is active, and `gnome-shell` CPU stays low.
 - The known "second monitor blank until workspace switch after boot" issue may only be changed with an explicit test on both monitors; do not apply speculative shell-wide rescans.

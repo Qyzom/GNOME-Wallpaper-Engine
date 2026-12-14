@@ -9,7 +9,7 @@ StartLimitBurst=4
 
 [Service]
 Type=exec
-ExecStart=%h/.local/bin/wwe run
+ExecStart=%h/.local/bin/gwe run
 Restart=on-failure
 RestartSec=3
 # a wallpaper must never compete with what you are actually doing

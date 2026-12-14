@@ -17,7 +17,7 @@ source "$REPO_DIR/scripts/deps.sh"
 ENGINE_URL="${ENGINE_URL:-https://github.com/Almamu/linux-wallpaperengine.git}"
 # last upstream commit tested with this project
 ENGINE_REF="${ENGINE_REF:-b016d7d1fdcf4e5fd2f9c9fa420a8aaa07fee02d}"
-ENGINE_SRC="${ENGINE_SRC:-${XDG_CACHE_HOME:-$HOME/.cache}/wwe/linux-wallpaperengine}"
+ENGINE_SRC="${ENGINE_SRC:-${XDG_CACHE_HOME:-$HOME/.cache}/gwe/linux-wallpaperengine}"
 PREFIX="${PREFIX:-$HOME/.local/opt/linux-wallpaperengine}"
 JOBS="${JOBS:-$(( $(nproc) > 2 ? $(nproc) - 2 : 1 ))}"
 

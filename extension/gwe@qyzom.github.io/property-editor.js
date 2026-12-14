@@ -3,11 +3,11 @@
 //
 // Wallpaper Engine lets the author publish parameters (colours, sliders,
 // combo boxes, switches, text inputs). linux-wallpaperengine reports them with
-// `--list-properties`; `wwe properties --json` turns that dump into the specs
+// `--list-properties`; `gwe properties --json` turns that dump into the specs
 // below, and the values are handed back to the renderer as
 // `--set-property name=value` on the next start.
 //
-// Overrides are stored per wallpaper in `wwe`'s config
+// Overrides are stored per wallpaper in `gwe`'s config
 // (`wallpaper_properties`), so switching away and back keeps them.
 
 import Adw from 'gi://Adw';
@@ -170,7 +170,7 @@ function makeControl(spec, key, value) {
  *
  * @param {object} options
  * @param {Adw.PreferencesWindow} options.window parent window
- * @param {object} options.item wallpaper from `wwe list --json`
+ * @param {object} options.item wallpaper from `gwe list --json`
  * @param {object} options.overrides values saved for this wallpaper
  * @param {() => Promise<object[]>} options.load resolves to the property specs
  * @param {(overrides: object) => void} options.save called with the new values
