@@ -1,7 +1,6 @@
 // GNOME Wallpaper Engine - recognising renderer and desktop windows
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -51,25 +50,4 @@ export function hasContent(windowActor) {
         return false;
     const [ok, width, height] = texture.get_preferred_size();
     return ok && width > 0 && height > 0;
-}
-
-// The renderer's main surface: the largest visible surface actor. Cloning it
-// instead of the window actor leaves out what mutter draws around the
-// client's buffer, e.g. the black backing of fullscreen windows.
-// GObject registers MetaSurfaceActor with the first surface, which at login is
-// after this module has loaded, so the type is looked up on every call.
-export function contentActor(windowActor) {
-    const surfaceType = GObject.type_from_name('MetaSurfaceActor');
-    if (!surfaceType)
-        return windowActor;
-
-    let best = null;
-    const visit = actor => {
-        const isLarger = actor.width * actor.height > (best ? best.width * best.height : 0);
-        if (actor.visible && GObject.type_is_a(actor.constructor.$gtype, surfaceType) && isLarger)
-            best = actor;
-        actor.get_children().forEach(visit);
-    };
-    visit(windowActor);
-    return best ?? windowActor;
 }

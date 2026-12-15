@@ -4,7 +4,7 @@
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 
-import {contentActor, hasContent, isRenderer} from './renderer.js';
+import {hasContent, isRenderer} from './renderer.js';
 
 // How often to check for a renderer's first frame. There is no time limit: a
 // renderer started on the lock screen draws nothing until the session is unlocked.
@@ -188,10 +188,11 @@ export class RendererTracker {
         return withActor.find(w => w.get_monitor() === monitor) ?? withActor[0] ?? null;
     }
 
-    // The surface to show on a monitor.
+    // Clone the window actor: Mutter can clip its child surface to the
+    // renderer's own monitor, leaving a clone of that surface blank elsewhere.
     contentFor(monitor) {
         const win = this.windowFor(monitor);
-        return win ? contentActor(win.get_compositor_private()) : null;
+        return win && this.isReady(win) ? win.get_compositor_private() : null;
     }
 
     _track(win) {

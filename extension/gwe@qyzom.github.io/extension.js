@@ -40,7 +40,7 @@ export default class WaylandWallpaperEngine extends Extension {
         this._pause = new PauseController(
             this._tracker,
             paused => this._input.setPaused(paused),
-            () => this._clones.forceRedraw()
+            () => this._clones.refresh()
         );
 
         this._clones.attachExisting();

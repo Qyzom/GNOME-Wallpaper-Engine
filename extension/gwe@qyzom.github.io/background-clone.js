@@ -5,8 +5,6 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-
 // A Clutter.Clone scales its source to its own allocation while painting, but
 // reports the source's unscaled paint volume. When the clone is bigger than
 // the source (cover scaling of a renderer smaller than the monitor), partial
@@ -32,6 +30,8 @@ class CloneHolder extends Clutter.Actor {
     _init(monitorIndex) {
         super._init({x_expand: true, y_expand: true, reactive: false, clip_to_allocation: true});
         this.monitorIndex = monitorIndex;
+        // Keep the holder allocated from the first layout, even before a
+        // renderer exists. A clone without a source paints nothing.
         this._clone = new CoverClone({reactive: false});
         this.add_child(this._clone);
         this._source = null;
@@ -40,22 +40,14 @@ class CloneHolder extends Clutter.Actor {
     }
 
     setSource(source) {
-        const visible = source !== null;
-        if (this._clone.source === source && this.visible === visible)
+        if (this._clone.source === source)
             return;
-        if (this._clone.source !== source) {
-            this._untrackSource();
-            this._clone.source = source;
-            if (source)
-                this._trackSource(source);
-        }
-        this.visible = visible;
+        this._untrackSource();
+        this._clone.source = source;
+        if (source)
+            this._trackSource(source);
         this.queue_relayout();
-        if (visible) {
-            this._clone.queue_redraw();
-            this.queue_redraw();
-            this.get_parent()?.queue_redraw();
-        }
+        this.queue_redraw();
     }
 
     _trackSource(source) {
@@ -109,14 +101,9 @@ export class BackgroundClones {
         this._sourceFor = sourceFor;
         // CloneHolder -> the background actor's layout manager before we replaced it
         this._holders = new Map();
-        this._startupId = Main.layoutManager.connect('startup-complete', () => this.forceRedraw());
     }
 
     destroy() {
-        if (this._startupId) {
-            Main.layoutManager.disconnect(this._startupId);
-            this._startupId = 0;
-        }
         for (const [holder, originalLayout] of [...this._holders]) {
             const backgroundActor = holder.get_parent();
             holder.destroy();
@@ -155,16 +142,5 @@ export class BackgroundClones {
     refresh() {
         for (const holder of this._holders.keys())
             holder.setSource(this._sourceFor(holder.monitorIndex));
-    }
-
-    forceRedraw() {
-        for (const holder of this._holders.keys()) {
-            holder.setSource(this._sourceFor(holder.monitorIndex));
-            if (holder.visible) {
-                holder.queue_relayout();
-                holder.queue_redraw();
-                holder.get_parent()?.queue_redraw();
-            }
-        }
     }
 }
