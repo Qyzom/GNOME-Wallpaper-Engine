@@ -540,6 +540,18 @@ def drm_outputs():
     return names
 
 
+def session_locked():
+    # ScreenSaver.GetActive can stay false when a Shell extension suppresses
+    # screen blanking. GNOME reports the actual lock separately to logind.
+    try:
+        result = subprocess.run(
+            ["loginctl", "show-session", "auto", "-p", "LockedHint", "--value"],
+            capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == "yes"
+
+
 def gnome_extension_state():
     if not shutil.which("gnome-extensions"):
         return "unknown"
@@ -1180,6 +1192,15 @@ class Supervisor:
         self.open_control()
         mtimes = None
         try:
+            # At autologin the shell may already be locked. With a static
+            # fallback, start the first live frame on the visible desktop,
+            # rather than mapping and minimizing it behind the lock dialog.
+            if self.backend == "gnome" and load_config().get("override_wallpaper") and session_locked():
+                print(f"{APP}: using static background until unlock", flush=True)
+                while not self.stopping:
+                    self.wait(0.5)
+                    if not session_locked() or not load_config().get("override_wallpaper"):
+                        break
             while not self.stopping:
                 current = self.watched_mtimes()
                 if current != mtimes:
