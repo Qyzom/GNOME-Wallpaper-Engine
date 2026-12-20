@@ -1,8 +1,8 @@
 # GNOME Wallpaper Engine (GWE)
 
-Небольшой форк **wayland-wallpaperengine** преимущественно для личного использования: точечные фиксы, адаптация под свой сетап и периодические мерджи с оригинальным репозиторием.
+Live wallpapers and Steam Wallpaper Engine items (`scene`, `web`, `video`) on GNOME (Wayland) and wlroots/KWin compositors, powered by `linux-wallpaperengine` and `mpv`.
 
-## Быстрый старт
+## Quick Start
 
 ```bash
 git clone https://github.com/Qyzom/GNOME-Wallpaper-Engine.git
@@ -10,28 +10,30 @@ cd GNOME-Wallpaper-Engine
 ./install.sh
 ```
 
-После установки перезайдите в сессию GNOME (Wayland) и выберите обои в настройках расширения **GNOME Wallpaper Engine** (или через CLI `gwe set <id>`).
-
-## Управление
+Or install directly with a single command:
 
 ```bash
-gwe list                  # список обоев
-gwe set <id|path>         # установить обои
-gwe random --type scene   # случайные обои
-gwe config fps=30         # изменить настройки
-gwe status | restart      # управление сервисом
-gwe doctor                # диагностика
+curl -fsSL https://raw.githubusercontent.com/Qyzom/GNOME-Wallpaper-Engine/main/install.sh | bash
 ```
 
-Удаление: `./uninstall.sh` (или через кнопку в настройках расширения).
+After installation, log out and back into your GNOME (Wayland) session, then pick a wallpaper in the **GNOME Wallpaper Engine** extension preferences or via the CLI (`gwe set <id>`).
 
-## Roadmap
+## Usage
 
-- [ ] Переписать Python-бэкенд (`bin/gwe`) на Rust
-- [ ] Оптимизировать движок рендеринга и потребление ресурсов
-- [ ] Добавить новые настройки и параметры отображения
-- [ ] Упростить и разбить монолитные части расширения
+```bash
+gwe list                  # list downloaded Steam Workshop wallpapers
+gwe set <id|path>         # apply a wallpaper (workshop ID, folder, or video file)
+gwe random --type scene   # switch to a random wallpaper
+gwe config fps=30         # update configuration
+gwe properties            # list properties of the current wallpaper
+gwe status | restart      # manage gwe.service
+gwe doctor                # run environment diagnostics
+```
 
-## Лицензия
+## Uninstall
+
+Run `./uninstall.sh` (add `--purge` to also remove configuration, cache, and the built engine), or use the **Uninstall** button in the extension preferences.
+
+## License
 
 [GPL-3.0](LICENSE)

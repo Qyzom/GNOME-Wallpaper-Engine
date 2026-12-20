@@ -250,7 +250,6 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
             css_classes: ['warning'],
         }));
         const runTerminalScript = (script) => {
-            const cmd = `bash -c ${GLib.shell_quote(script)}`;
             const terminals = [
                 ['kgx', '--', 'bash', '-c', script],
                 ['gnome-terminal', '--', 'bash', '-c', script],
@@ -259,11 +258,19 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
             ];
             for (const argv of terminals) {
                 if (GLib.find_program_in_path(argv[0])) {
-                    Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE);
+                    try {
+                        Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE);
+                    } catch (e) {
+                        showToast(`Failed to launch ${argv[0]}: ${e.message}`);
+                    }
                     return;
                 }
             }
-            Gio.Subprocess.new(['bash', '-c', script], Gio.SubprocessFlags.NONE);
+            try {
+                Gio.Subprocess.new(['bash', '-c', script], Gio.SubprocessFlags.NONE);
+            } catch (e) {
+                showToast(`Failed to run script: ${e.message}`);
+            }
         };
 
         const setupScript =
@@ -276,7 +283,7 @@ export default class WaylandWallpaperEnginePreferences extends ExtensionPreferen
 
         const uninstallScript =
             'SRC="$HOME/.local/share/gwe/src"; ' +
-            'if [ -f "$SRC/uninstall.sh" ]; then bash "$SRC/uninstall.sh" --yes; ' +
+            'if [ -f "$SRC/uninstall.sh" ]; then bash "$SRC/uninstall.sh"; ' +
             'else rm -f "$HOME/.local/bin/gwe" "$HOME/.config/systemd/user/gwe.service"; ' +
             'systemctl --user disable --now gwe.service 2>/dev/null || true; ' +
             'rm -rf "$HOME/.local/share/gnome-shell/extensions/gwe@qyzom.github.io" "$HOME/.local/share/gwe"; fi; ' +

@@ -107,7 +107,8 @@ export class BackgroundClones {
         for (const [holder, originalLayout] of [...this._holders]) {
             const backgroundActor = holder.get_parent();
             holder.destroy();
-            backgroundActor.layout_manager = originalLayout;
+            if (backgroundActor)
+                backgroundActor.layout_manager = originalLayout;
         }
         this._holders.clear();
     }

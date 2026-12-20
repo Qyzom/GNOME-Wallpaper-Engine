@@ -758,7 +758,9 @@ def cmd_set(args):
     if args.property:
         props = {}
         for kv in args.property:
-            k, _, v = kv.partition("=")
+            k, sep, v = kv.partition("=")
+            if not sep or not k:
+                die(f"invalid property '{kv}' (expected NAME=VALUE)")
             props[k] = v
         cfg["properties"] = props
     elif not args.keep_properties:
@@ -1251,9 +1253,16 @@ class Supervisor:
                     self.crashes = [t for t in self.crashes if now - t < self.CRASH_WINDOW] + [now]
                     if len(self.crashes) <= self.MAX_CRASHES:
                         print(f"{APP}: renderer exited ({code}), restarting", file=sys.stderr, flush=True)
-                        argv, env, item, origin, resolved_cfg = self.desired()
-                        self.key = argv
-                        self.start(argv, env, item, origin, resolved_cfg)
+                        try:
+                            argv, env, item, origin, resolved_cfg = self.desired()
+                        except SystemExit:
+                            argv = None
+                        if argv:
+                            self.key = argv
+                            self.start(argv, env, item, origin, resolved_cfg)
+                        else:
+                            print(f"{APP}: no valid wallpaper to restart; waiting",
+                                  file=sys.stderr, flush=True)
                     else:
                         print(f"{APP}: renderer keeps crashing; waiting for another wallpaper",
                               file=sys.stderr, flush=True)
@@ -1316,7 +1325,9 @@ def cmd_config(args):
     prev_override = bool(cfg.get("override_wallpaper"))
     for pair in args.pairs:
         key, sep, raw = pair.partition("=")
-        if not sep or key not in DEFAULT_CONFIG:
+        if not sep:
+            die(f"invalid setting '{pair}' (expected KEY=VALUE)")
+        if key not in DEFAULT_CONFIG:
             die(f"unknown setting '{key}' (known: {', '.join(DEFAULT_CONFIG)})")
         try:
             cfg[key] = json.loads(raw)  # numbers, true/false, null, lists
