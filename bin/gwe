@@ -19,6 +19,7 @@ values you set there. `gwe set` switches to a manually chosen wallpaper and
 
 import argparse
 import copy
+import hashlib
 import json
 import os
 import random
@@ -540,18 +541,6 @@ def drm_outputs():
     return names
 
 
-def session_locked():
-    # ScreenSaver.GetActive can stay false when a Shell extension suppresses
-    # screen blanking. GNOME reports the actual lock separately to logind.
-    try:
-        result = subprocess.run(
-            ["loginctl", "show-session", "auto", "-p", "LockedHint", "--value"],
-            capture_output=True, text=True, timeout=2)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return result.returncode == 0 and result.stdout.strip() == "yes"
-
-
 def gnome_extension_state():
     if not shutil.which("gnome-extensions"):
         return "unknown"
@@ -987,13 +976,38 @@ class Supervisor:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         return CACHE_DIR / f"{OVERRIDE_PREFIX}{time.time_ns()}.png"
 
+    def video_snapshot_key(self, argv, item):
+        if item.get('type') != 'video' or not item.get('video'):
+            return None
+        try:
+            video = Path(item['video'])
+            stat = video.stat()
+        except OSError:
+            return None
+        data = [str(video), stat.st_mtime_ns, stat.st_size, self.without_volume(argv)]
+        return hashlib.sha256(json.dumps(data).encode()).hexdigest()
+
+    def snapshot_current(self, key):
+        if not key:
+            return False
+        try:
+            uri = gsettings_get(GNOME_BG_SCHEMA, 'picture-uri')
+            return (is_override_uri(uri) and
+                    uri == gsettings_get(GNOME_BG_SCHEMA, 'picture-uri-dark') and
+                    (CACHE_DIR / 'video-snapshot').read_text() == key + '\n' + uri and
+                    png_complete(Path(unquote(urlparse(uri).path))))
+        except OSError:
+            return False
+
     def start(self, argv, env, item, origin, cfg):
         self.paused_pid = None
         self.deferred_pause_pid = None
         self.pending_screenshot = None
 
         launch_argv = list(argv)
-        if cfg.get("override_wallpaper") and can_override_wallpaper(self.backend):
+        self.snapshot_key = self.video_snapshot_key(argv, item)
+        if (cfg.get("override_wallpaper") and can_override_wallpaper(self.backend)
+                and not self.snapshot_current(self.snapshot_key)):
             shot_path = self._new_screenshot_path()
             if Path(launch_argv[0]).name == "mpv":
                 self.pending_screenshot = {
@@ -1134,6 +1148,11 @@ class Supervisor:
         ready = mpv_screenshot(path) if shot["mode"] == "mpv" else png_complete(path)
         if ready:
             if apply_static_wallpaper(path):
+                if self.snapshot_key:
+                    try:
+                        (CACHE_DIR / 'video-snapshot').write_text(self.snapshot_key + '\n' + path.resolve().as_uri())
+                    except OSError as e:
+                        print(f'{APP}: cannot cache snapshot key: {e}', file=sys.stderr)
                 print(f"{APP}: updated static wallpaper ({path.name})", flush=True)
             else:
                 print(f"{APP}: failed to apply static wallpaper via gsettings", file=sys.stderr, flush=True)
@@ -1194,15 +1213,8 @@ class Supervisor:
         self.open_control()
         mtimes = None
         try:
-            # At autologin the shell may already be locked. With a static
-            # fallback, start the first live frame on the visible desktop,
-            # rather than mapping and minimizing it behind the lock dialog.
-            if self.backend == "gnome" and load_config().get("override_wallpaper") and session_locked():
-                print(f"{APP}: using static background until unlock", flush=True)
-                while not self.stopping:
-                    self.wait(0.5)
-                    if not session_locked() or not load_config().get("override_wallpaper"):
-                        break
+            # Start during autologin. The Shell extension hides the renderer
+            # and pauses it once its first frame is available while locked.
             while not self.stopping:
                 current = self.watched_mtimes()
                 if current != mtimes:
