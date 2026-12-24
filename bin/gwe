@@ -629,7 +629,9 @@ def build_command(cfg, item, backend, properties):
         use_mpv = item["type"] == "video" and cfg.get("video_player", "auto") in ("auto", "mpv") \
             and shutil.which("mpv") and item.get("video")
         if use_mpv:
-            argv = ["mpv",
+            # Avoid duplicate wp_color_manager_v1 surface requests on Wayland.
+            argv = ["mpv", "--no-config", "--vo=gpu", "--gpu-context=wayland",
+                    "--target-colorspace-hint=no",
                     f"--wayland-app-id={VIDEO_APP_ID}", f"--title={VIDEO_APP_ID}",
                     "--force-window=immediate", f"--geometry={w}x{h}", "--auto-window-resize=no",
                     "--no-border", "--keepaspect-window=no",
@@ -952,6 +954,7 @@ class Supervisor:
         self.child = None
         self.key = None
         self.crashes = []
+        self.fallback_video = None
         self.stopping = False
         self.control = None
         self.override_wallpaper = False
@@ -969,8 +972,32 @@ class Supervisor:
         if self.override:
             cfg["source"], cfg["wallpaper"] = "manual", self.override
         item, props, origin = current_selection(cfg)
+        if self.fallback_video:
+            if item.get('video') == self.fallback_video and cfg.get('video_player') == 'engine':
+                cfg['video_player'] = 'mpv'
+            else:
+                self.fallback_video = None
         argv, env = build_command(cfg, item, self.backend, props)
         return argv, env, item, origin, cfg
+
+    def try_video_fallback(self):
+        if (self.backend != 'gnome' or not self.key or Path(self.key[0]).name == 'mpv'
+                or not shutil.which('mpv')):
+            return False
+        cfg = load_config()
+        cfg['video_player'] = 'mpv'
+        try:
+            argv, env, item, origin, cfg = self.desired(cfg)
+        except SystemExit:
+            return False
+        if Path(argv[0]).name != 'mpv':
+            return False
+        print(f'{APP}: engine crash limit reached; using mpv for this video', flush=True)
+        self.fallback_video = item['video']
+        self.key = argv
+        self.crashes = []
+        self.start(argv, env, item, origin, cfg)
+        return True
 
     def _new_screenshot_path(self):
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1275,7 +1302,7 @@ class Supervisor:
                         else:
                             print(f"{APP}: no valid wallpaper to restart; waiting",
                                   file=sys.stderr, flush=True)
-                    else:
+                    elif not self.try_video_fallback():
                         print(f"{APP}: renderer keeps crashing; waiting for another wallpaper",
                               file=sys.stderr, flush=True)
                 self.wait(self.SCREENSHOT_POLL_SECONDS if self.pending_screenshot else self.POLL_SECONDS)
